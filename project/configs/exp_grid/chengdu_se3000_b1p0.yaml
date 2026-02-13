@@ -1,0 +1,57 @@
+network:
+  input: shp
+  net_path: A:/MYpython/SUMO/成都路网+出行连生成/成都路网+出行连生成/20240930184200.shp
+  cost: time
+  speed_default: 13.9
+  allow_internal: false
+  id_field: id
+  two_way_field: is_two_way
+demand:
+  seed: 20260207
+  se_mode: grid_stratified
+  se_size: 3000
+  d_mode: poisson
+  d_params:
+    lambda: 3
+    min: 1
+    max: 10
+  w_mode: tiered
+  w_params:
+    tiers:
+    - 1
+    - 2
+    - 5
+    probs:
+    - 0.6
+    - 0.3
+    - 0.1
+vehicles:
+  K: 6
+  origins_mode: random_nodes
+  depot_node: null
+  H: 3000
+budget:
+  B: 12000
+alns:
+  seed: 20260207
+  iters: 80
+  time_limit_sec: 30
+  destroy_frac:
+  - 0.1
+  - 0.3
+  sa:
+    T0: 200.0
+    alpha: 0.995
+  operators:
+    destroy:
+    - random_segment
+    - worst_gain
+    repair:
+    - greedy_demand
+    - regret2
+  no_improve_limit: 50
+  verify_full_obj_every: 50
+output:
+  out_dir: outputs/run_grid_se3000_b1p0/
+  write_routes: true
+  write_metrics: true

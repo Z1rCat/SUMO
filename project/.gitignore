@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Jupyter / temp
+.ipynb_checkpoints/
+*.tmp
+*.temp
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Project outputs
+outputs/
+logs/
+
+# Large local data (uncomment as needed)
+# data/*.shp
+# data/*.shx
+# data/*.dbf
+# data/*.prj
+# data/*.cpg
+

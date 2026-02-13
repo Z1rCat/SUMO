@@ -1,0 +1,57 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+project/.venv/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Project outputs
+project/outputs/
+project/logs/
+outputs/
+logs/
+
+# Optional: ignore large local data
+# project/data/*.shp
+# project/data/*.shx
+# project/data/*.dbf
+# project/data/*.prj
+# project/data/*.cpg
+
+# Optional: ignore local docs/binaries
+# *.pdf
+# *.docx
+# *.zip
+# Local large artifacts at repo root
+*.pdf
+*.docx
+*.zip
+成都路网+出行连生成/
+# Local patent draft figures
+交底书_流程图*.png
+交底书_流程图*.svg
