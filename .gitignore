@@ -35,6 +35,9 @@ project/outputs/
 project/logs/
 outputs/
 logs/
+tmp_tests/
+project/docs/patent_disclosure_rendered/
+project/docs/patent_disclosure_word_pdf_pages/
 
 # Optional: ignore large local data
 # project/data/*.shp

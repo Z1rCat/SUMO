@@ -16,6 +16,7 @@ class ALNSState:
     H: float
     B: float
     cost_key: str = "travel_time"
+    task_meta: dict[str, dict[str, Any]] | None = None
 
     cost_k: list[float] | None = None
     total_cost: float = 0.0
@@ -51,6 +52,7 @@ class ALNSState:
             H=self.H,
             B=self.B,
             cost_key=self.cost_key,
+            task_meta={k: dict(v) for k, v in (self.task_meta or {}).items()},
         )
         st.cost_k = list(self.cost_k)
         st.total_cost = float(self.total_cost)
@@ -83,6 +85,51 @@ class ALNSState:
                     q[eid] += 1
         slack = {e: max(0, self.d[e] - q[e]) for e in self.d}
         return float(sum(self.w[e] * slack[e] for e in self.d))
+
+    def q_state_payload(self) -> dict[str, Any]:
+        task_meta = {k: dict(v) for k, v in (self.task_meta or {}).items()}
+        route_added_q: dict[str, int] = {}
+        route_total: dict[str, int] = {}
+        planned_total: dict[str, int] = {}
+        predicted_total_at_deadline: dict[str, int] = {}
+        gap_before_opt: dict[str, int] = {}
+        gap_after_opt: dict[str, int] = {}
+        for eid in self.d:
+            a0 = int(float(task_meta.get(eid, {}).get("a0", 0)))
+            social_forecast = int(float(task_meta.get(eid, {}).get("social_forecast", 0)))
+            q = int(self.q[eid])
+            threshold = int(float(task_meta.get(eid, {}).get("threshold", self.d[eid])))
+            route_added_q[eid] = q
+            route_total[eid] = a0 + q
+            planned_total[eid] = route_total[eid]
+            predicted_total_at_deadline[eid] = a0 + social_forecast + q
+            gap_before_opt[eid] = max(0, threshold - a0 - social_forecast)
+            gap_after_opt[eid] = max(0, threshold - a0 - social_forecast - q)
+            task_meta.setdefault(eid, {})
+            task_meta[eid].update(
+                {
+                    "threshold": threshold,
+                    "a0": a0,
+                    "social_forecast": social_forecast,
+                    "gap_before_opt": gap_before_opt[eid],
+                    "route_added_q": q,
+                    "route_total": route_total[eid],
+                    "planned_total": route_total[eid],
+                    "predicted_total_at_deadline": predicted_total_at_deadline[eid],
+                    "gap_after_opt": gap_after_opt[eid],
+                }
+            )
+        return {
+            "q": dict(self.q),
+            "slack": dict(self.slack),
+            "task_meta": task_meta,
+            "route_added_q": route_added_q,
+            "route_total": route_total,
+            "planned_total": planned_total,
+            "predicted_total_at_deadline": predicted_total_at_deadline,
+            "gap_before_opt": gap_before_opt,
+            "gap_after_opt": gap_after_opt,
+        }
 
     def apply_route_change(self, k: int, new_route: list[str]) -> None:
         old_route = self.routes[k]

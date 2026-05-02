@@ -73,6 +73,21 @@ def compute_metrics(state: ALNSState) -> dict:
     return met
 
 
+def build_pre_dispatch_state(state: ALNSState) -> ALNSState:
+    """Build the no-dispatch reference state with q=0 and empty routes."""
+    return ALNSState(
+        routes=[[] for _ in state.routes],
+        origins=list(state.origins),
+        edge_attr=state.edge_attr,
+        d=dict(state.d),
+        w=dict(state.w),
+        H=state.H,
+        B=state.B,
+        cost_key=state.cost_key,
+        task_meta={k: dict(v) for k, v in (state.task_meta or {}).items()},
+    )
+
+
 def write_metrics(metrics: dict, out_json: str | Path, out_csv: str | Path | None = None) -> None:
     out_json = Path(out_json)
     out_json.parent.mkdir(parents=True, exist_ok=True)
@@ -95,6 +110,54 @@ def write_metrics(metrics: dict, out_json: str | Path, out_csv: str | Path | Non
         w = csv.DictWriter(f, fieldnames=list(flat.keys()))
         w.writeheader()
         w.writerow(flat)
+
+
+def write_before_after_metrics(
+    pre_dispatch: dict,
+    initial_solution: dict,
+    best_solution: dict,
+    out_csv: str | Path,
+) -> None:
+    """Write a three-stage metric comparison table."""
+    keys = ["obj", "hit_rate", "weighted_hit_rate", "total_cost", "avg_vehicle_cost", "nonempty_vehicles"]
+
+    def improvement(metric: str, old: object, new: object) -> object:
+        try:
+            old_v = float(old)
+            new_v = float(new)
+        except Exception:
+            return ""
+        if metric in {"hit_rate", "weighted_hit_rate"}:
+            return new_v - old_v
+        return old_v - new_v
+
+    path = Path(out_csv)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        fields = [
+            "metric",
+            "pre_dispatch",
+            "initial_solution",
+            "best_solution",
+            "improvement_vs_pre_dispatch",
+            "improvement_vs_initial",
+        ]
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for key in keys:
+            pre = pre_dispatch.get(key, "")
+            init = initial_solution.get(key, "")
+            best = best_solution.get(key, "")
+            writer.writerow(
+                {
+                    "metric": key,
+                    "pre_dispatch": pre,
+                    "initial_solution": init,
+                    "best_solution": best,
+                    "improvement_vs_pre_dispatch": improvement(key, pre, best),
+                    "improvement_vs_initial": improvement(key, init, best),
+                }
+            )
 
 
 if __name__ == "__main__":

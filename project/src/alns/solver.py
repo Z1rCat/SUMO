@@ -3,14 +3,25 @@
 import math
 import random
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from src.alns.accept_sa import accept_sa, cool_down
 from src.alns.operators_destroy import random_segment, worst_gain
 from src.alns.operators_repair import greedy_demand, regret2
+from src.alns.param_calibration import apply_auto_calibration
 from src.alns.state import ALNSState
 from src.alns.weight_update import AdaptiveOperatorSelector
 from src.graph.shortest_path import ShortestPathIndex
+
+
+@dataclass
+class SolveArtifacts:
+    init_state: ALNSState
+    best_state: ALNSState
+    logs: list[dict[str, Any]]
+    perf: dict[str, Any]
+    stop_reason: str
 
 
 def _coverage_rate(state: ALNSState) -> float:
@@ -146,6 +157,7 @@ def _build_initial_state(
     sp: ShortestPathIndex,
     rng: random.Random,
     warm_start_params: dict[str, int],
+    task_meta: dict[str, dict[str, Any]] | None = None,
 ) -> ALNSState:
     state = ALNSState(
         routes=[[] for _ in range(K)],
@@ -156,6 +168,7 @@ def _build_initial_state(
         H=H,
         B=B,
         cost_key=cost_key,
+        task_meta=task_meta,
     )
 
     greedy_demand(
@@ -182,7 +195,9 @@ def solve_alns(
     B: float,
     params: dict[str, Any],
     cost_key: str = "travel_time",
-) -> tuple[ALNSState, list[dict[str, Any]], dict[str, Any]]:
+    task_meta: dict[str, dict[str, Any]] | None = None,
+) -> SolveArtifacts:
+    params = apply_auto_calibration(params)
     edge_attr = net["edges"]
     seed = int(params.get("seed", 1))
     rng = random.Random(seed)
@@ -204,8 +219,11 @@ def solve_alns(
         sp,
         rng,
         warm_start_params,
+        task_meta=task_meta,
     )
+    current.task_meta = {e: dict((task_meta or {}).get(e, {})) for e in current.d}
     best = current.clone()
+    init_state = current.clone()
 
     destroy_ops = {
         "random_segment": lambda st: random_segment(st, rng, tuple(params.get("destroy_frac", [0.1, 0.3]))),
@@ -257,15 +275,18 @@ def solve_alns(
     iter_sp_calls: list[int] = []
     it_done = 0
     last_log_row: dict[str, Any] | None = None
+    stop_reason = "iters_exhausted"
 
     print(f"[solver] init obj={current.obj:.3f}, cost={current.total_cost:.1f}, coverage={_coverage_rate(current):.3f}")
 
     for it in range(1, iters + 1):
         if time.time() - t0 > time_limit_sec:
             print(f"[solver] stop by time limit at iter={it}")
+            stop_reason = "time_limit"
             break
         if no_improve >= no_improve_limit:
             print(f"[solver] stop by no-improve limit at iter={it}")
+            stop_reason = "no_improve_limit"
             break
 
         it_t0 = time.perf_counter()
@@ -415,6 +436,7 @@ def solve_alns(
         "iter_time_ms_p50": iter_time_p50,
         "iter_time_ms_max": iter_time_max,
         "log_every": log_every,
+        "derived_stop_params": params.get("derived_stop_params"),
     }
     print(
         "[perf] dist_calls={} path_calls={} dist_hit/miss={}/{} path_hit/miss={}/{} avg_sp_calls_per_iter={:.1f} iter_ms(mean/p50/max)={:.1f}/{:.1f}/{:.1f}".format(
@@ -430,7 +452,13 @@ def solve_alns(
             perf["iter_time_ms_max"],
         )
     )
-    return best, logs, perf
+    return SolveArtifacts(
+        init_state=init_state,
+        best_state=best,
+        logs=logs,
+        perf=perf,
+        stop_reason=stop_reason,
+    )
 
 
 if __name__ == "__main__":

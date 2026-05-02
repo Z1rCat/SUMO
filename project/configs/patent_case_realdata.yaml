@@ -1,0 +1,66 @@
+task_source: "real"
+pass_records_path: "../data/sample_pass_records.csv"
+device_meta_path: "../data/sample_device_meta.csv"
+output_dir: "outputs/patent_case_realdata/"
+timezone: "Asia/Shanghai"
+conf_min: 0.80
+dedup_sec: 30
+planner_start_ts: "2026-04-27T09:00:00+08:00"
+period_end_ts: "2026-04-27T12:00:00+08:00"
+auto_calibrate: true
+enable_verifier: true
+enable_plots: true
+enable_execution_reconcile: true
+vehicle_trace_edges_path: "../data/sample_vehicle_trace_edges.csv"
+actual_captures_path: "../data/sample_actual_captures.csv"
+capture_rate_threshold: 0.8
+
+network:
+  input: "shp"
+  net_path: "data/chengdu_roads.shp"
+  cost: "time"
+  speed_default: 13.9
+  allow_internal: false
+  id_field: "id"
+  two_way_field: "is_two_way"
+
+demand:
+  seed: 20260427
+  se_mode: "grid_stratified"
+  se_size: 20
+  d_mode: "poisson"
+  d_params: {lambda: 3, min: 1, max: 10}
+  w_mode: "tiered"
+  w_params: {tiers: [1, 2, 5], probs: [0.6, 0.3, 0.1]}
+
+vehicles:
+  K: 3
+  origins_mode: "random_nodes"
+  depot_node: null
+  H: 3000
+
+budget:
+  B: 6000
+
+alns:
+  seed: 20260427
+  iters: 60
+  time_limit_sec: 20
+  avg_iter_ms: 100
+  auto_calibrate: true
+  rho: 0.35
+  destroy_frac: [0.1, 0.3]
+  sa: {T0: 100.0, alpha: 0.995}
+  operators:
+    destroy: ["random_segment", "worst_gain"]
+    repair: ["greedy_demand", "regret2"]
+  no_improve_limit: 30
+  verify_full_obj_every: 15
+  log_every: 5
+
+output:
+  out_dir: "outputs/patent_case_realdata/"
+  write_routes: true
+  write_metrics: true
+  enable_verifier: true
+  enable_plots: true

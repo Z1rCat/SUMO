@@ -1,0 +1,4 @@
+vehicle_id,timestamp,edge_id,plate_no
+veh_0,2026-04-27T09:10:00+08:00,1,SAMPLE001
+veh_0,2026-04-27T09:12:00+08:00,2,SAMPLE001
+veh_1,2026-04-27T09:20:00+08:00,3,SAMPLE002

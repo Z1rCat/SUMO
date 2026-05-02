@@ -27,15 +27,25 @@ budget:
 
 alns:
   seed: 20260207
-  iters: 80
-  time_limit_sec: 30
+  iters: 2
+  time_limit_sec: 1
   destroy_frac: [0.1, 0.3]
   sa: {T0: 200.0, alpha: 0.995}
   operators:
     destroy: ["random_segment", "worst_gain"]
     repair: ["greedy_demand", "regret2"]
-  no_improve_limit: 50
-  verify_full_obj_every: 50
+  warm_start:
+    max_insertions: 2
+    max_edge_candidates: 12
+    max_positions: 3
+    max_vehicle_trials: 6
+  repair:
+    max_insertions: 0
+    max_edge_candidates: 12
+    max_positions: 3
+    max_vehicle_trials: 6
+  no_improve_limit: 2
+  verify_full_obj_every: 1
 
 output:
   out_dir: "outputs/run_se300/"
